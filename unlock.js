@@ -33,7 +33,15 @@
   try {
    await Promise.all(styles.map(({ link }) => new Promise((resolve, reject) => {
     link.addEventListener('load', resolve, { once: true });
-    link.addEventListener('error', reject, { once: true });
+    link.addEventListener('error', event => {
+    // A failed optional font import can still leave all local CSS rules usable.
+    let localStylesReady = false;
+    try {
+     localStylesReady = new URL(link.href).pathname.endsWith('/styles.css') && !!link.sheet?.cssRules.length;
+    } catch {}
+    if (localStylesReady) resolve();
+    else reject(event);
+   }, { once: true });
     link.media = 'not all';
     document.head.append(link);
    })));
